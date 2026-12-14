@@ -1,10 +1,19 @@
-# Web App Template (Static Frontend)
+# Street Food Safety Rater
 
-Pure React 19 + Tailwind 4 template with shadcn/ui baked in. **Use this README as the checklist for shipping static experiences.**
+A full-stack web application to discover, rate, and review local street food stalls based on food safety, hygiene, and overall quality.
 
-> **Note:** This template includes a minimal `shared/` and `server/` directory with placeholder types to support imported templates. These are just compatibility placeholders - web-static remains a true static-only template without API functionality.
+## Live Demo
+- **Live URL:** https://street-food-rater.onrender.com
 
----
+## Tech Stack
+- **Frontend:** React, TypeScript, Tailwind CSS, Vite
+- **Backend & Database:** Node.js, Express, Drizzle ORM
+
+## Setup & Run Locally
+```bash
+npm install
+npm run build
+npm start
 
 ## Stack Overview
 - Client-only routing powered by React + Wouter.
@@ -29,9 +38,6 @@ shared/         ← Placeholder for imported template compatibility
   const.ts      ← Shared constants
 ```
 
-### ⚠️ Handling Images & Media
-
-**DO NOT** store images, videos, or large assets in `client/public/` or `client/src/assets/`. Local media files will cause deployment timeouts.
 
 **Required workflow:**
 1. Upload assets using the CLI: `manus-upload-file --webdev path/to/image.png`
