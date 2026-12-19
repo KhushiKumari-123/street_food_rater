@@ -5,11 +5,34 @@ import { fileURLToPath } from "url";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { appRouter } from "./routers";
 import { createContext } from "./procedures";
+import { migrate } from "drizzle-orm/mysql2/migrator";
+import { getDb } from "./db";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+// Creates/updates tables automatically so a fresh database never causes
+// "Failed query" errors. Safe to run on every start (already-applied
+// migrations are skipped). Failure is logged but does not stop the server.
+async function runMigrations() {
+  try {
+    const db = await getDb();
+    if (!db) {
+      console.error("[Database] DATABASE_URL is missing or invalid - skipping migrations");
+      return;
+    }
+    await migrate(db, {
+      migrationsFolder: path.resolve(process.cwd(), "drizzle", "migrations"),
+    });
+    console.log("[Database] Migrations are up to date");
+  } catch (error) {
+    console.error("[Database] Migration failed:", error);
+  }
+}
+
 async function startServer() {
+  await runMigrations();
+
   const app = express();
   const server = createServer(app);
 
@@ -26,7 +49,9 @@ async function startServer() {
         openId: "dev-user",
         email: "dev@example.com",
         name: "Dev User",
-        role: "user",
+        // There is no real login yet. Set MOCK_USER_ROLE=admin in the
+        // environment to use the /admin page (approve/reject vendors).
+        role: process.env.MOCK_USER_ROLE === "admin" ? "admin" : "user",
       };
     }
     next();
