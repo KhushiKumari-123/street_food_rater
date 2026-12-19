@@ -130,20 +130,25 @@ export async function createVendor(data: {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
 
-  const result = await db.insert(vendors).values({
-    name: data.name,
-    description: data.description,
-    foodType: data.foodType,
-    address: data.address,
-    latitude: data.latitude,
-    longitude: data.longitude,
-    submittedBy: data.submittedBy,
-    safetyScore: 0,
-    grade: 'D',
-    isApproved: false,
-  });
-
-  return result;
+  try {
+    const result = await db.insert(vendors).values({
+      name: data.name,
+      description: data.description,
+      foodType: data.foodType,
+      address: data.address,
+      latitude: data.latitude,
+      longitude: data.longitude,
+      submittedBy: data.submittedBy,
+      safetyScore: 0,
+      grade: 'D',
+      isApproved: false,
+    });
+    return result;
+  } catch (error: any) {
+    // Log the real MySQL error on the server, show a clean message to the user
+    console.error("[Database] createVendor failed:", error?.cause ?? error);
+    throw new Error("Could not save the vendor right now. Please try again later.");
+  }
 }
 
 export async function approveVendor(vendorId: number) {
@@ -193,57 +198,4 @@ export async function getRatingsByVendor(vendorId: number) {
   const db = await getDb();
   if (!db) return [];
 
-  return db.select().from(ratings).where(eq(ratings.vendorId, vendorId));
-}
-
-export async function updateVendorScore(vendorId: number) {
-  const db = await getDb();
-  if (!db) return;
-
-  const vendorRatings: Rating[] = await db.select().from(ratings).where(eq(ratings.vendorId, vendorId));
-
-  if (vendorRatings.length === 0) {
-    await db.update(vendors).set({ safetyScore: 0, grade: 'D' }).where(eq(vendors.id, vendorId));
-    return;
-  }
-
-  const avgHygiene = vendorRatings.reduce((sum, r) => sum + r.hygiene, 0) / vendorRatings.length;
-  const avgFoodHandling = vendorRatings.reduce((sum, r) => sum + r.foodHandling, 0) / vendorRatings.length;
-  const avgWaterSource = vendorRatings.reduce((sum, r) => sum + r.waterSource, 0) / vendorRatings.length;
-  const avgWasteDisposal = vendorRatings.reduce((sum, r) => sum + r.wasteDisposal, 0) / vendorRatings.length;
-
-  const safetyScore = (avgHygiene * 0.35 + avgFoodHandling * 0.30 + avgWaterSource * 0.20 + avgWasteDisposal * 0.15) * 20;
-
-  let grade: string;
-  if (safetyScore >= 80) grade = 'A';
-  else if (safetyScore >= 60) grade = 'B';
-  else if (safetyScore >= 40) grade = 'C';
-  else grade = 'D';
-
-  await db.update(vendors).set({ safetyScore: Math.round(safetyScore * 10) / 10, grade }).where(eq(vendors.id, vendorId));
-}
-
-// Photo queries
-export async function getPhotosByVendor(vendorId: number) {
-  const db = await getDb();
-  if (!db) return [];
-
-  return db.select().from(photos).where(eq(photos.vendorId, vendorId));
-}
-
-export async function uploadPhoto(data: {
-  vendorId: number;
-  url: string;
-  fileKey: string;
-  uploadedBy?: number;
-}) {
-  const db = await getDb();
-  if (!db) throw new Error("Database not available");
-
-  return db.insert(photos).values({
-    vendorId: data.vendorId,
-    url: data.url,
-    fileKey: data.fileKey,
-    uploadedBy: data.uploadedBy,
-  });
-}
+  return db.select().from(ratings).
