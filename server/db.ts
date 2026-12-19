@@ -198,4 +198,5 @@ export async function getRatingsByVendor(vendorId: number) {
   const db = await getDb();
   if (!db) return [];
 
-  return db.select().from(ratings).
+return db.select().from(ratings).where(eq(ratings.vendorId, vendorId));
+}
